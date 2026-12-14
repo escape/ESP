@@ -2,6 +2,8 @@
 
 ---
 
+![ESP banner](esp-banner.png "ESP banner")
+
 ## Why ESP
 
 Without transparency, democracy devolves into a managed attention market. ESP provides the **minimum viable infrastructure** for citizens to see **who paid**, **who was targeted**, **what was shown**, and **how it was amplified**.
