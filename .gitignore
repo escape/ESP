@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local data / state
+*.db
+*.db-journal
+*.sqlite3
+.env
+.env.*
+
+# Node (legacy observatory, removed in v0.2)
+node_modules/
+
+# Scratch
+temp/
+.DS_Store

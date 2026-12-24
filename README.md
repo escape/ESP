@@ -60,14 +60,18 @@ python ingestion/pipelines/load_samples.py data/samples/example_ads.jsonl
 python cli/espctl.py --help
 ```
 
-> **Note:** This skeleton contains mock services and sample data. Swap in real connectors as they become available.
+> **Status:** v0.2 is a working prototype, not a production system. See
+> [Implemented vs Planned](#implemented-vs-planned) below for exactly what
+> runs today and what does not. The 2026 skeleton is preserved as the
+> `v0.1.0-skeleton` tag; the rationale for the rebuild is in
+> [`docs/adr/0001-pivot-to-working-prototype.md`](docs/adr/0001-pivot-to-working-prototype.md).
 
 ### Docker Services
 
-- **Registry** (Python Flask): Machine-readable political influence data service with health checks
+- **Registry** (Python): Machine-readable political influence data service with health checks
 - **Observatory** (Node.js): Dashboard + API interface for search and analysis
 
-Both services are networked and will restart automatically on failure. Check logs with `docker compose logs <service-name>`.
+Both services are networked. Check logs with `docker compose logs <service-name>`.
 
 ---
 
@@ -89,23 +93,21 @@ esp/
 ├─ data/
 │  └─ samples/                       # small example datasets
 ├─ docs/
+│  ├─ adr/                           # architecture decision records
 │  ├─ manifesto.md                   # 1‑pager civic explainer
 │  ├─ governance.md                  # roles, processes
-│  ├─ roadmap.md                     # 6–12 month plan
-│  └─ pilots/municipal/              # municipal pilot pack
+│  └─ roadmap.md                     # 6–12 month plan
 ├─ governance/
 │  ├─ CODE_OF_CONDUCT.md
 │  ├─ CONTRIBUTING.md
 │  ├─ SECURITY.md
 │  └─ MAINTAINERS.md
 ├─ infra/
-│  ├─ docker/
-│  │  ├─ compose.yml                 # dev compose (registry + observatory)
-│  │  ├─ registry/                   # Registry service Docker setup
-│  │  └─ observatory/                # Observatory service Docker setup
-│  └─ terraform/                     # IaC stubs
+│  └─ docker/
+│     ├─ compose.yml                 # dev compose (registry + observatory)
+│     ├─ registry/                   # Registry service Docker setup
+│     └─ observatory/                # Observatory service Docker setup
 ├─ ingestion/
-│  ├─ scrapers/                      # platform/library scrapers (stubs)
 │  └─ pipelines/                     # ETL + validation
 ├─ legal/
 │  └─ policy/esp-policy.md           # policy baseline
@@ -114,12 +116,17 @@ esp/
 ├─ schemas/
 │  ├─ political_ad.schema.json
 │  └─ audit_ledger.schema.json
-├─ scripts/                          # util scripts (hash, sign, validate)
 ├─ specs/
 │  └─ esp-spec.md                    # ESP Protocol spec (living doc)
 └─ threat-model/
    └─ threat-model.md                # misuse + mitigations
 ```
+
+> Directories that were listed here in v0.1 but never existed in the
+> repository (`scripts/`, `infra/terraform/`, `ingestion/scrapers/`,
+> `docs/pilots/municipal/`) have been removed from this listing. Git does not
+> track empty directories, so they were never present on the remote.
+> `docs/pilots/municipal/` is still a planned deliverable — see the roadmap.
 
 ---
 
@@ -138,7 +145,8 @@ esp/
 3. Launch an **observatory microsite** showing money flows and targeting patterns.
 4. Publish quarterly **transparency reports** + referrals to national authorities.
 
-Deliverables in `/docs/pilots/municipal/`.
+The municipal pilot pack is a **planned deliverable** — it does not exist in
+the repository yet. See the roadmap.
 
 ---
 
@@ -153,7 +161,7 @@ Deliverables in `/docs/pilots/municipal/`.
 
 ## Governance & License
 
-- **License (code):** AGPL‑3.0 (keeps transparency tools open)
+- **License (code):** AGPL‑3.0 — full text in [`LICENSE`](LICENSE)
 - **Docs / datasets:** CC BY 4.0
 - See `/governance/*` for maintainers, contributing, security, and CoC.
 

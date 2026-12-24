@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "esp"
+version = "0.2.0"
+description = "ESP — Epistemic Sovereignty Protocol: open registry + verifiable audit ledger for political influence"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "AGPL-3.0-or-later" }
+
+dependencies = [
+    "fastapi>=0.115,<1.0",
+    "uvicorn[standard]>=0.30,<1.0",
+    "jsonschema>=4.22,<5.0",
+    "cryptography>=43,<46",
+    "rfc8785>=0.1.4,<1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2,<9.0",
+    "httpx>=0.27,<1.0",
+]
+
+[project.scripts]
+espctl = "esp.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["esp*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

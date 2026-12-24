@@ -2,14 +2,16 @@ FROM node:20-slim
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN npm install -g vite @vitejs/plugin-react
+COPY package.json .
+RUN npm install --omit=dev
 
 COPY observatory_app.js .
-COPY package.json .
 
-RUN npm install
+RUN useradd --create-home --uid 10001 esp
+USER esp
 
 EXPOSE 5173
 
