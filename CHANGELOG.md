@@ -89,6 +89,6 @@ The original specification-only skeleton: manifesto, spec, threat model,
 policy, JSON Schemas, and a two-service Docker skeleton (registry +
 observatory). No code that ran. Preserved as the `v0.1.0-skeleton` tag.
 
-[Unreleased]: https://github.com/escape/esp/compare/v0.2.0-alpha...HEAD
-[0.2.0-alpha]: https://github.com/escape/esp/compare/v0.1.0-skeleton...v0.2.0-alpha
-[0.1.0-skeleton]: https://github.com/escape/esp/releases/tag/v0.1.0-skeleton
+[Unreleased]: https://github.com/escape/ESP/compare/v0.2.0-alpha...HEAD
+[0.2.0-alpha]: https://github.com/escape/ESP/compare/v0.1.0-skeleton...v0.2.0-alpha
+[0.1.0-skeleton]: https://github.com/escape/ESP/releases/tag/v0.1.0-skeleton
