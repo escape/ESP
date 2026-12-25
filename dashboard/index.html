@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP — Epistemic Sovereignty Protocol</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --ok: #3fb950;
+    --bad: #f85149;
+    --warn: #d29922;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  h1 { font-size: 1.15rem; margin: 0; letter-spacing: .01em; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  main { padding: 1.5rem; max-width: 1100px; margin: 0 auto; }
+  section { margin-bottom: 2rem; }
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 .75rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .9rem 1rem;
+  }
+  .card .label { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .card .value { font-size: 1.6rem; font-variant-numeric: tabular-nums; margin-top: .2rem; }
+  .status { display: inline-flex; align-items: center; gap: .45rem; font-weight: 600; }
+  .dot { width: .6rem; height: .6rem; border-radius: 50%; display: inline-block; }
+  .dot.ok { background: var(--ok); }
+  .dot.bad { background: var(--bad); }
+  .dot.warn { background: var(--warn); }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82rem; }
+  .hash { color: var(--muted); }
+  .empty { color: var(--muted); font-style: italic; padding: .75rem 0; }
+  .problems { margin: .5rem 0 0; padding-left: 1.1rem; color: var(--bad); font-size: .85rem; }
+  button {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: .4rem .8rem;
+    font: inherit;
+    font-size: .82rem;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+  .muted { color: var(--muted); font-size: .82rem; }
+  .bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ESP <span>— Epistemic Sovereignty Protocol</span></h1>
+  <div class="row">
+    <span class="muted" id="version"></span>
+    <button id="refresh" type="button">Refresh</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Registry</h2>
+    <div class="cards">
+      <div class="card"><div class="label">Political ads</div><div class="value" id="ads-count">—</div></div>
+      <div class="card"><div class="label">Ledger entries</div><div class="value" id="ledger-count">—</div></div>
+      <div class="card"><div class="label">Total spend</div><div class="value" id="spend-total">—</div></div>
+      <div class="card"><div class="label">Jurisdictions</div><div class="value" id="jurisdictions">—</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Audit ledger</h2>
+    <div class="card">
+      <div class="row">
+        <span class="status" id="ledger-status"><span class="dot warn"></span> checking…</span>
+        <span class="spacer"></span>
+        <span class="muted" id="ledger-detail"></span>
+      </div>
+      <ul class="problems" id="ledger-problems" hidden></ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Spend by payer</h2>
+    <div class="card" id="spend-chart"><div class="empty">No records yet.</div></div>
+  </section>
+
+  <section>
+    <h2>Registered political ads</h2>
+    <div class="card" style="padding:0; overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Payer</th>
+            <th>Platform</th>
+            <th>Jurisdiction</th>
+            <th class="num">Spend</th>
+            <th class="num">Cohort</th>
+            <th>Window</th>
+          </tr>
+        </thead>
+        <tbody id="ads-body">
+          <tr><td colspan="7" class="empty">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+const ESCAPES = {
+  "&": "&" + "amp;",
+  "<": "&" + "lt;",
+  ">": "&" + "gt;",
+  '"': "&" + "quot;",
+  "'": "&" + "#39;",
+};
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ESCAPES[c]);
+}
+
+function money(amount, currency) {
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency", currency: currency || "EUR", maximumFractionDigits: 0
+    }).format(amount);
+  } catch {
+    return `${amount} ${currency || ""}`.trim();
+  }
+}
+
+function shortHash(h) {
+  return h ? `${h.slice(0, 10)}…${h.slice(-6)}` : "—";
+}
+
+async function getJSON(url) {
+  const res = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`${url} → HTTP ${res.status}`);
+  return res.json();
+}
+
+function renderSpendChart(records) {
+  const byPayer = new Map();
+  for (const r of records) {
+    const name = r.payer?.name ?? "unknown";
+    const cur = r.spend?.currency ?? "EUR";
+    const key = `${name}\u0000${cur}`;
+    byPayer.set(key, (byPayer.get(key) ?? 0) + (r.spend?.amount ?? 0));
+  }
+  const rows = [...byPayer.entries()]
+    .map(([k, v]) => { const [name, cur] = k.split("\u0000"); return { name, cur, v }; })
+    .sort((a, b) => b.v - a.v);
+
+  const el = $("spend-chart");
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty">No records yet.</div>';
+    return;
+  }
+  const max = Math.max(...rows.map((r) => r.v));
+  el.innerHTML = rows.map((r) => `
+    <div style="margin-bottom:.7rem">
+      <div class="row" style="margin-bottom:.25rem">
+        <span>${esc(r.name)}</span>
+        <span class="spacer"></span>
+        <span class="mono">${esc(money(r.v, r.cur))}</span>
+      </div>
+      <div class="bar"><i style="width:${max ? (r.v / max) * 100 : 0}%"></i></div>
+    </div>
+  `).join("");
+}
+
+function renderAds(records) {
+  const body = $("ads-body");
+  if (!records.length) {
+    body.innerHTML = '<tr><td colspan="7" class="empty">No records yet.</td></tr>';
+    return;
+  }
+  body.innerHTML = records.map((r) => `
+    <tr>
+      <td class="mono">${esc(r.id)}</td>
+      <td>${esc(r.payer?.name ?? "—")}</td>
+      <td>${esc(r.publisher?.platform ?? "—")}</td>
+      <td>${esc(r.jurisdiction ?? "—")}</td>
+      <td class="num mono">${esc(money(r.spend?.amount, r.spend?.currency))}</td>
+      <td class="num mono">${esc((r.targeting?.cohort_size ?? 0).toLocaleString())}</td>
+      <td class="mono hash">${esc((r.time?.start ?? "").slice(0, 10))} → ${esc((r.time?.end ?? "").slice(0, 10))}</td>
+    </tr>
+  `).join("");
+}
+
+function renderLedger(report) {
+  const status = $("ledger-status");
+  const detail = $("ledger-detail");
+  const problems = $("ledger-problems");
+
+  if (report.ok) {
+    status.innerHTML = '<span class="dot ok"></span> chain intact';
+    detail.textContent = `${report.entries} entry/entries verified`;
+    problems.hidden = true;
+    problems.innerHTML = "";
+    return;
+  }
+
+  status.innerHTML = '<span class="dot bad"></span> chain broken';
+  detail.textContent = `${report.problems.length} problem(s) in ${report.entries} entry/entries`;
+  problems.hidden = false;
+  problems.innerHTML = report.problems.map((p) =>
+    `<li><code>${esc(p.code)}</code> at index ${esc(p.index)} (${esc(p.entry_id)}): ${esc(p.message)}</li>`
+  ).join("");
+}
+
+async function refresh() {
+  try {
+    const [health, ads, ledger] = await Promise.all([
+      getJSON("/health"),
+      getJSON("/api/v1/registry/ads?limit=200"),
+      getJSON("/api/v1/ledger/verify"),
+    ]);
+
+    $("version").textContent = `v${health.version}`;
+    $("ads-count").textContent = health.ads.toLocaleString();
+    $("ledger-count").textContent = health.ledger_entries.toLocaleString();
+
+    const records = ads.records ?? [];
+    const total = records.reduce((sum, r) => sum + (r.spend?.amount ?? 0), 0);
+    const currency = records[0]?.spend?.currency ?? "EUR";
+    $("spend-total").textContent = money(total, currency);
+    $("jurisdictions").textContent = new Set(records.map((r) => r.jurisdiction)).size;
+
+    renderSpendChart(records);
+    renderAds(records);
+    renderLedger(ledger);
+  } catch (err) {
+    $("ledger-status").innerHTML = '<span class="dot bad"></span> unreachable';
+    $("ledger-detail").textContent = String(err.message ?? err);
+  }
+}
+
+$("refresh").addEventListener("click", refresh);
+refresh();
+</script>
+</body>
+</html>
