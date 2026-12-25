@@ -8,9 +8,13 @@ Subcommands
 ``ledger verify`` verify a ledger JSONL file offline against a public key
 ``ledger append`` append a signed entry to a ledger JSONL file
 ``keygen``        generate an Ed25519 keypair
+``dsa convert``   map DSA statements of reason to audit ledger entries
+``dsa fetch``     fetch DSA statements of reason from the public API
 ``serve``         run the API + dashboard
 
-Everything except ``serve`` works offline and needs no server.
+Everything except ``serve`` and ``dsa fetch`` works offline and needs
+no server.
+
 """
 
 from __future__ import annotations
@@ -222,11 +226,66 @@ def cmd_ledger_append(args: argparse.Namespace) -> int:
 
 
 # --------------------------------------------------------------------------
+# dsa
+# --------------------------------------------------------------------------
+
+
+def _dsa_connector():
+    """Import the DSA connector lazily.
+
+    ``ingestion/`` is not part of the installed ``esp`` package, so the
+    import is done at call time and the repo root is put on ``sys.path``
+    first. That keeps ``espctl`` usable from a checkout without making
+    the connector a hard dependency of the package.
+    """
+    repo_root = pathlib.Path(__file__).resolve().parents[1]
+    if str(repo_root) not in sys.path:
+        sys.path.insert(0, str(repo_root))
+    from ingestion.dsa import connector
+
+    return connector
+
+
+def cmd_dsa_convert(args: argparse.Namespace) -> int:
+    connector = _dsa_connector()
+    statements = list(connector.read_statements(args.input))
+    entries = list(connector.convert(statements))
+    skipped = len(statements) - len(entries)
+
+    out = pathlib.Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    written = connector.write_entries(out, entries)
+
+    print(f"converted {written} statement(s) to {out}")
+    if skipped:
+        print(f"skipped {skipped} statement(s) with no uuid or timestamp", file=sys.stderr)
+    return EXIT_OK
+
+
+def cmd_dsa_fetch(args: argparse.Namespace) -> int:
+    connector = _dsa_connector()
+    try:
+        statements = connector.fetch(limit=args.limit)
+    except RuntimeError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return EXIT_FAIL
+
+    entries = list(connector.convert(statements))
+    out = pathlib.Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    written = connector.write_entries(out, entries)
+
+    print(f"fetched {len(statements)} statement(s), wrote {written} entry/entries to {out}")
+    return EXIT_OK
+
+
+# --------------------------------------------------------------------------
 # serve
 # --------------------------------------------------------------------------
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
+
     import uvicorn
 
     from esp.api import create_app
@@ -297,7 +356,26 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--signing-key", required=True, help="path to an Ed25519 private key")
     p.set_defaults(func=cmd_ledger_append)
 
+    # dsa
+    dsa = sub.add_parser("dsa", help="DSA Transparency Database connector")
+    dsa_sub = dsa.add_subparsers(dest="dsa_command", required=True)
+
+    p = dsa_sub.add_parser(
+        "convert", help="map a DSA statements-of-reason JSONL file to audit entries"
+    )
+    p.add_argument("input", help="path to a DSA statements .jsonl file")
+    p.add_argument("--out", required=True, help="path to write audit entries .jsonl")
+    p.set_defaults(func=cmd_dsa_convert)
+
+    p = dsa_sub.add_parser(
+        "fetch", help="fetch statements of reason from the public DSA API"
+    )
+    p.add_argument("--limit", type=int, default=100, help="number of statements to fetch")
+    p.add_argument("--out", required=True, help="path to write audit entries .jsonl")
+    p.set_defaults(func=cmd_dsa_fetch)
+
     # serve
+
     p = sub.add_parser("serve", help="run the API and dashboard")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8000)

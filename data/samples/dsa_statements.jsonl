@@ -1,0 +1,4 @@
+{"uuid":"0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0","application_date":"2025-10-01T12:00:00Z","platform_name":"ExamplePlatform","content_type":"POST","decision_visibility":["REMOVAL"],"decision_ground":"ILLEGAL_OR_HARMFUL_SPEECH","territorial_scope":["IT"]}
+{"uuid":"1a2b3c4d-5e6f-7081-92a3-b4c5d6e7f809","application_date":"2025-10-02T08:30:00","platform_name":"ExamplePlatform","content_type":"VIDEO","decision_visibility":["DEMOTION"],"decision_ground":"CONTENT_NOT_LEGAL","territorial_scope":["IT","FR"]}
+{"uuid":"2b3c4d5e-6f70-8192-a3b4-c5d6e7f8091a","application_date":"2025-10-03T19:45:00+02:00","platform_name":"OtherPlatform","content_type":"COMMENT","decision_ground":"TERMS_OF_SERVICE","territorial_scope":["EU"]}
+{"application_date":"2025-10-04T10:00:00Z","platform_name":"NoUuidPlatform","content_type":"POST"}
